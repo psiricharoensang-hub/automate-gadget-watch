@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScriptBridge Companion</string>
+    <string name="starting">Starting\u2026</string>
+    <string name="push_list">Push script list to watch</string>
+</resources>

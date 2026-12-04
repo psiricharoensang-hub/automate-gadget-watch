@@ -1,0 +1,5 @@
+<properties>
+    <property id="scripts" type="string">
+        <value>Lights|lights;Coffee maker|coffee;Garage door|garage;Radio|radio</value>
+    </property>
+</properties>

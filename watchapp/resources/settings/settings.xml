@@ -1,0 +1,8 @@
+<settings>
+    <setting
+        propertyKey="@Properties.scripts"
+        title="@Strings.ScriptsTitle"
+        prompt="@Strings.ScriptsPrompt">
+        <stringConfig/>
+    </setting>
+</settings>

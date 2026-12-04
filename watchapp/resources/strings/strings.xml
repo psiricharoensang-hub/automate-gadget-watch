@@ -1,0 +1,5 @@
+<strings>
+    <string id="AppName">ScriptBridge</string>
+    <string id="ScriptsTitle">Scripts</string>
+    <string id="ScriptsPrompt">Name|id pairs, separated by ;</string>
+</strings>
