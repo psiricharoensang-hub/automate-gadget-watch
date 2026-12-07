@@ -4,21 +4,23 @@ Run pre-selected **Automate** (LlamaLab) scripts on your Android phone from a **
 
 ## What works with your setup — read this first
 
-Your watch is paired through **Gadgetbridge**. After checking the current Gadgetbridge source and documentation, two hard constraints apply today:
-
-1. **Gadgetbridge has no Connect IQ app-message support.** Its Garmin protocol implementation ([garmin/messages](https://github.com/Freeyourgadget/Gadgetbridge/tree/master/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/garmin/messages)) implements music control, notifications, weather, find-phone, FIT sync, etc. — but nothing that routes a Connect IQ app's `Communications.transmit()` payload to another Android app. Those messages are only delivered to a **companion app** through **Garmin Connect Mobile**.
-2. **The Fenix 3 HR is not a supported profile** in Gadgetbridge ([supported Garmin devices](https://gadgetbridge.org/gadgets/wearables/garmin/)); the oldest supported Fenix is the Fenix 5.
-
-So with *only* Gadgetbridge installed, a Connect IQ app cannot push triggers to Automate. ScriptBridge is therefore built with the transport isolated so it works today with the official bridge, and will work through Gadgetbridge the day it gains CIQ messaging — without touching the watch app or your Automate fibers.
-
-### Two ways to run it end-to-end
+There are now **two working paths**, and the recommended one no longer needs Garmin Connect Mobile:
 
 | Path | Transport | Status |
 |---|---|---|
-| A (recommended) | **Garmin Connect Mobile** + the included **ScriptBridge Companion** app | Works today |
-| B | Gadgetbridge | Blocked on Gadgetbridge implementing CIQ app messages (feature request upstream) |
+| **A (recommended)** | **Patched Gadgetbridge** — small patch forwards watch app messages as broadcasts | Works today, no Garmin Connect, no companion app — see [docs/05-gadgetbridge-patch.md](docs/05-gadgetbridge-patch.md) |
+| B | **Garmin Connect Mobile** + the included **ScriptBridge Companion** app | Works today |
+| C | Stock Gadgetbridge, unpatched | Blocked — Gadgetbridge receives CIQ app messages but only routes them to its two built-in companion apps; messages from other app UUIDs are dropped |
 
-Note: a Garmin watch holds **one** BLE connection. To use path A, let Garmin Connect Mobile own the connection (disable the Gadgetbridge connection for the watch while using ScriptBridge). You can keep Gadgetbridge for everything else it does on other devices; for the watch feedback channel over Gadgetbridge see [04-automate.md](docs/04-automate.md).
+Notes from checking the **current** Gadgetbridge source (master `87c7c32`):
+
+* The **Fenix 3 HR is now an official (experimental) profile** — `GarminFenix3HrCoordinator` (older docs listing only Fenix 5+ are outdated).
+* Gadgetbridge **fully implements the watch→phone CIQ app-message channel** (session open, XXTEA key exchange, chunked transfer, JSON decode) via `GarminWatchAppCommunicator` — the messages are not lost at the transport level.
+* They are dropped only by a hard-coded two-entry whitelist (`watchApps` map in `GarminSupport.java`). The patch in `gadgetbridge-patch/` registers ScriptBridge's UUID and re-broadcasts the payload to Automate (~30 lines).
+* Replies to the watch (status/results) use the **stock** `SEND_WATCH_APP_MESSAGE` Intent API — no patch needed, just the per-device toggle.
+* A Garmin watch holds **one** BLE connection: let exactly one app own it. With path A, keep Garmin Connect Mobile installed but disconnected (force-stop it if it grabs the link back).
+
+So with *only* the patched Gadgetbridge installed, a Connect IQ app can push triggers to Automate. ScriptBridge keeps the transport isolated, so both paths work with the same watch app and the same Automate fibers.
 
 ## How it works
 
@@ -42,17 +44,20 @@ Fenix 3 HR (Connect IQ app)          Phone                                Automa
 ## Repository layout
 
 ```
-watchapp/      Connect IQ app for the Fenix 3 HR (Monkey C)
-companion/     Android companion bridge (Gradle project)
-docs/          setup guides, message contract, Gadgetbridge analysis
+watchapp/           Connect IQ app for the Fenix 3 HR (Monkey C)
+companion/          Android companion bridge for the Garmin Connect path (Gradle project)
+gadgetbridge-patch/ Patch that makes Gadgetbridge forward watch app messages to Automate
+docs/               setup guides, message contract, Gadgetbridge analysis
 ```
 
 ## Quick start
 
 1. Build and install the watch app — [docs/02-watch-app.md](docs/02-watch-app.md)
-2. Build and install the companion app (requires Garmin Connect Mobile on the phone) — [docs/03-companion-app.md](docs/03-companion-app.md)
-3. Build the Automate receiver fiber — [docs/04-automate.md](docs/04-automate.md)
-4. Protocol/contract details and the Gadgetbridge constraint — [docs/01-how-it-works.md](docs/01-how-it-works.md)
+2. Pick a transport:
+   * **Patched Gadgetbridge (recommended, no Garmin Connect)** — [docs/05-gadgetbridge-patch.md](docs/05-gadgetbridge-patch.md)
+   * *Garmin Connect Mobile + companion app* — [docs/03-companion-app.md](docs/03-companion-app.md)
+3. Build the Automate receiver fiber — [docs/04-automate.md](docs/04-automate.md) (for the Gadgetbridge path, see the fiber recipe in [docs/05-gadgetbridge-patch.md](docs/05-gadgetbridge-patch.md))
+4. Protocol/contract details — [docs/01-how-it-works.md](docs/01-how-it-works.md)
 
 ## References
 
